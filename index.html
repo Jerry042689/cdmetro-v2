@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>成都地铁客流分析 V2</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <div class="app-scroll" id="appScroll">
+        <!-- 顶部品牌栏 -->
+        <div class="hero-section">
+            <div class="brand">
+                <span class="logo-cd">成都地铁</span>
+                <h1>客流分析系统 V2</h1>
+            </div>
+            <div class="progress-row">
+                <div class="progress-box">
+                    <div class="box-label">本年度累计客运量</div>
+                    <div class="box-value" id="cumulativeFlow">102345 <small>万人次</small></div>
+                </div>
+                <div class="progress-box">
+                    <div class="box-label">年度目标完成率</div>
+                    <div class="box-value"><span class="highlight-value" id="progressPercent">44.5%</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 运营基础信息 -->
+        <div class="quick-stats">
+            <div class="quick-stat-item"><i class="fas fa-subway"></i><div class="quick-stat-text"><div class="quick-stat-label">运营线路</div><div class="quick-stat-value">17条</div></div></div>
+            <div class="quick-stat-item"><i class="fas fa-map-marker-alt"></i><div class="quick-stat-text"><div class="quick-stat-label">车站总数</div><div class="quick-stat-value">489座</div></div></div>
+            <div class="quick-stat-item"><i class="fas fa-road"></i><div class="quick-stat-text"><div class="quick-stat-label">运营里程</div><div class="quick-stat-value">758.2km</div></div></div>
+        </div>
+
+        <!-- 模块1：线网客流 -->
+        <div class="section-card">
+            <div class="section-title"><i class="fas fa-network-wired"></i> 线网客流</div>
+            <div class="stat-grid">
+                <div class="stat-item"><div class="label">昨日客运量</div><div class="value" id="yesterdayTotal">--</div></div>
+                <div class="stat-item"><div class="label">客运强度</div><div class="value" id="yesterdayIntensity">--</div></div>
+                <div class="stat-item"><div class="label">进站量</div><div class="value" id="yesterdayIn">--</div></div>
+                <div class="stat-item"><div class="label">换乘量</div><div class="value" id="yesterdayTransfer">--</div></div>
+            </div>
+            <div class="chart-box" id="chartNetwork"></div>
+            <div class="query-bar">
+                <select id="netYear" class="metro-select"></select>
+                <select id="netMonth" class="metro-select"></select>
+                <select id="netDay" class="metro-select"></select>
+                <button class="btn-query" onclick="queryNetwork()">查询</button>
+            </div>
+        </div>
+
+        <!-- 模块2：线路客流 -->
+        <div class="section-card">
+            <div class="section-title"><i class="fas fa-subway"></i> 线路客流</div>
+            <div class="stat-grid">
+                <div class="stat-item"><div class="label">昨日最高线路</div><div class="value" id="topLineName">--</div></div>
+                <div class="stat-item"><div class="label">客运量</div><div class="value" id="topLineValue">--</div></div>
+            </div>
+            <div class="chart-box" id="chartLineHistory"></div>
+            <div class="query-bar">
+                <select id="lineSelect" class="metro-select"></select>
+                <select id="lineYear" class="metro-select"></select>
+                <select id="lineMonth" class="metro-select"></select>
+                <select id="lineDay" class="metro-select"></select>
+                <button class="btn-query" onclick="queryLine()">查询</button>
+            </div>
+        </div>
+
+        <!-- 模块3：车站客流 -->
+        <div class="section-card">
+            <div class="section-title"><i class="fas fa-star"></i> 车站客流</div>
+            <div class="stat-grid">
+                <div class="stat-item"><div class="label">昨日最高车站</div><div class="value" id="topStationName">--</div></div>
+                <div class="stat-item"><div class="label">客运量</div><div class="value" id="topStationValue">--</div></div>
+            </div>
+            <div class="chart-box" id="chartStationHistory"></div>
+            <div class="query-bar">
+                <select id="stationSelect" class="metro-select"></select>
+                <select id="stationYear" class="metro-select"></select>
+                <select id="stationMonth" class="metro-select"></select>
+                <select id="stationDay" class="metro-select"></select>
+                <button class="btn-query" onclick="queryStation()">查询</button>
+            </div>
+        </div>
+
+        <!-- 悬浮导入按钮 -->
+        <div class="fab-import" id="importBtn" title="导入数据"><i class="fas fa-file-import"></i></div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="metro-data.js"></script>
+    <script src="metro-charts.js"></script>
+    <script src="metro-import.js"></script>
+    <script src="metro-app.js"></script>
+</body>
+</html>

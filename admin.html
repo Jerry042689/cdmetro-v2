@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据管理 - 成都地铁客流 V2</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f0f4f8; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        h1 { color: #003d7c; margin-bottom: 10px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 25px; }
+        .tab { padding: 10px 20px; background: #e0e7ef; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .tab.active { background: #00a0e9; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .btn { background: #00a0e9; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; margin: 10px 5px; font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; display: none; }
+        th, td { padding: 8px 12px; border: 1px solid #ddd; text-align: center; }
+        th { background: #003d7c; color: white; }
+        .info { color: #666; margin-top: 10px; }
+        textarea { width: 100%; height: 150px; margin-top: 10px; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 成都地铁客流数据管理</h1>
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('network')">线网数据</button>
+            <button class="tab" onclick="switchTab('line')">线路数据</button>
+            <button class="tab" onclick="switchTab('station')">车站数据</button>
+        </div>
+
+        <!-- 线网数据导入 -->
+        <div id="tab-network" class="tab-content active">
+            <p class="info">上传包含昨日线网指标的 Excel/CSV 文件，需包含：<b>日期(可选)、总客运量(万人次)、客运强度、进站量、换乘量</b></p>
+            <a href="template_network.csv" download>📥 下载线网模板</a>
+            <input type="file" id="networkFile" accept=".xlsx,.xls,.csv" hidden>
+            <button class="btn" onclick="document.getElementById('networkFile').click()">📁 上传线网数据</button>
+            <div id="networkPreview"></div>
+        </div>
+
+        <!-- 线路数据导入 -->
+        <div id="tab-line" class="tab-content">
+            <p class="info">上传包含各线路昨日客运量的文件，需包含：<b>线路名称、客运量(万人次)</b></p>
+            <a href="template_line.csv" download>📥 下载线路模板</a>
+            <input type="file" id="lineFile" accept=".xlsx,.xls,.csv" hidden>
+            <button class="btn" onclick="document.getElementById('lineFile').click()">📁 上传线路数据</button>
+            <div id="linePreview"></div>
+        </div>
+
+        <!-- 车站数据导入 -->
+        <div id="tab-station" class="tab-content">
+            <p class="info">上传包含各车站昨日客运量的文件，需包含：<b>车站名称、进站量、出站量</b></p>
+            <a href="template_station.csv" download>📥 下载车站模板</a>
+            <input type="file" id="stationFile" accept=".xlsx,.xls,.csv" hidden>
+            <button class="btn" onclick="document.getElementById('stationFile').click()">📁 上传车站数据</button>
+            <div id="stationPreview"></div>
+        </div>
+
+        <hr style="margin: 30px 0;">
+        <button class="btn" onclick="applyAll()">✅ 应用全部数据到主页</button>
+        <p id="status" style="color: green; font-weight: bold; margin-top: 10px;"></p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // 数据暂存
+        let importedNetwork = null;
+        let importedLines = null;
+        let importedStations = null;
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab[onclick="switchTab('${tabId}')"]`).classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+        }
+
+        // 文件读取通用函数
+        function readExcel(file, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet, {header:1});
+                    callback(json);
+                } catch (err) {
+                    alert('文件解析失败，请检查格式');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 线网导入
+        document.getElementById('networkFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            readExcel(file, data => {
+                // 跳过标题行，取第一行数据
+                if (data.length < 2) return alert('文件无数据');
+                const row = data[1]; // 第二行数据
+                importedNetwork = {
+                    total: parseFloat(row[1]) || 0,
+                    intensity: parseFloat(row[2]) || 0,
+                    inFlow: parseFloat(row[3]) || 0,
+                    transfer: parseFloat(row[4]) || 0
+                };
+                document.getElementById('networkPreview').innerHTML = `
+                    <table><tr><th>总客运量</th><th>强度</th><th>进站</th><th>换乘</th></tr>
+                    <tr><td>${importedNetwork.total} 万</td><td>${importedNetwork.intensity}</td><td>${importedNetwork.inFlow} 万</td><td>${importedNetwork.transfer} 万</td></tr></table>`;
+            });
+        });
+
+        // 线路导入
+        document.getElementById('lineFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            readExcel(file, data => {
+                const lines = {};
+                for (let i = 1; i < data.length; i++) {
+                    const row = data[i];
+                    if (!row || !row[0]) continue;
+                    const name = String(row[0]).trim();
+                    const val = parseFloat(row[1]) || 0;
+                    lines[name] = val;
+                }
+                importedLines = lines;
+                let html = '<table><tr><th>线路</th><th>客运量</th></tr>';
+                for (let [k, v] of Object.entries(lines)) {
+                    html += `<tr><td>${k}</td><td>${v} 万</td></tr>`;
+                }
+                html += '</table>';
+                document.getElementById('linePreview').innerHTML = html;
+            });
+        });
+
+        // 车站导入
+        document.getElementById('stationFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            readExcel(file, data => {
+                const stations = {};
+                for (let i = 1; i < data.length; i++) {
+                    const row = data[i];
+                    if (!row || !row[0]) continue;
+                    const name = String(row[0]).trim();
+                    const inVal = parseFloat(row[1]) || 0;
+                    const outVal = parseFloat(row[2]) || 0;
+                    stations[name] = { in: inVal, out: outVal, total: inVal + outVal };
+                }
+                importedStations = stations;
+                const sorted = Object.entries(stations).sort((a,b) => b[1].total - a[1].total).slice(0, 10);
+                let html = '<table><tr><th>车站</th><th>进站</th><th>出站</th><th>总客流</th></tr>';
+                sorted.forEach(([name, val]) => {
+                    html += `<tr><td>${name}</td><td>${val.in.toFixed(1)}</td><td>${val.out.toFixed(1)}</td><td><b>${val.total.toFixed(1)}</b></td></tr>`;
+                });
+                html += '</table>';
+                document.getElementById('stationPreview').innerHTML = html;
+            });
+        });
+
+        // 应用全部数据
+        function applyAll() {
+            if (!importedNetwork || !importedLines || !importedStations) {
+                alert('请完整导入线网、线路和车站数据后再应用');
+                return;
+            }
+            const topLine = Object.entries(importedLines).sort((a,b) => b[1] - a[1])[0];
+            const topStation = Object.entries(importedStations).sort((a,b) => b[1].total - a[1].total)[0];
+            const finalData = {
+                yesterdayTotal: importedNetwork.total,
+                yesterdayIntensity: importedNetwork.intensity,
+                yesterdayInFlow: importedNetwork.inFlow,
+                yesterdayTransfer: importedNetwork.transfer,
+                yesterdayLines: importedLines,
+                yesterdayStations: Object.fromEntries(Object.entries(importedStations).map(([k,v]) => [k, v.total])),
+                topLine: { name: topLine[0], value: topLine[1] },
+                topStation: { name: topStation[0], total: topStation[1].total }
+            };
+            localStorage.setItem('cdmetro_import', JSON.stringify(finalData));
+            document.getElementById('status').innerText = '✅ 数据已保存！请刷新主页查看最新数据。';
+        }
+    </script>
+</body>
+</html>
